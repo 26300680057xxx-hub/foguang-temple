@@ -1,0 +1,22 @@
+{
+ "format": "glb",
+ "bytes": 3018696,
+ "sha256": "f326e0610c84787668951a2ae191da8ab7fb53aada6eac7cf8d498cc1de8ad70",
+ "chunks": [
+  {
+   "file": "c5c9fa8881994463.bin",
+   "bytes": 1048576,
+   "sha256": "c5c9fa8881994463f899abad0324922ddd2067959d0715eae5f90a107886ff1d"
+  },
+  {
+   "file": "d34e1d433b34969c.bin",
+   "bytes": 1048576,
+   "sha256": "d34e1d433b34969cea6e08e68b440d64372652501e114a56554f5212ea08a065"
+  },
+  {
+   "file": "751859ee68771fbd.bin",
+   "bytes": 921544,
+   "sha256": "751859ee68771fbd314ff7ad83edec1bc33ddac2e6f045e642c2dd0c92875369"
+  }
+ ]
+}
