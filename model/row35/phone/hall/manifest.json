@@ -1,0 +1,30 @@
+{
+ "format": "glb",
+ "bytes": 6446647,
+ "sha256": "b97f5d7ce6ca1ac5bcf1905bb4534bbd9ea1aa17c0a411d2066f8be9a4628ad3",
+ "chunks": [
+  {
+   "file": "f96617ebd096b489.bin",
+   "bytes": 2097152,
+   "sha256": "f96617ebd096b48978273d7bed0c7d25d3d0b251e57ce61ed2b6317bcb1218dd"
+  },
+  {
+   "file": "6aca328c8fe0548a.bin",
+   "bytes": 2097152,
+   "sha256": "6aca328c8fe0548a07ad6680bf59f5b88d0765fae262a9d627f67f6c88d1fb32"
+  },
+  {
+   "file": "2257f49026cbc6d5.bin",
+   "bytes": 2097152,
+   "sha256": "2257f49026cbc6d5d6e54fee21f9e878a9215254bbcf2dae018ecef9c8de90bc"
+  },
+  {
+   "file": "9d3c24135c9d06f8.bin",
+   "bytes": 155191,
+   "sha256": "9d3c24135c9d06f85159d74fb0823bc0a0f8d773c67bab8084b76721ae0589d7"
+  }
+ ],
+ "compression": "gzip",
+ "uncompressedBytes": 13507960,
+ "decodedSha256": "78f26ca6141f96616ded1d7bf60d3ae2f4b0dc0b70c9ee283e0d9c7816794556"
+}

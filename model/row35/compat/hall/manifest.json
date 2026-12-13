@@ -1,0 +1,42 @@
+{
+ "format": "glb",
+ "bytes": 13507960,
+ "sha256": "78f26ca6141f96616ded1d7bf60d3ae2f4b0dc0b70c9ee283e0d9c7816794556",
+ "chunks": [
+  {
+   "file": "e79e59e8763f9cb8.bin",
+   "bytes": 2097152,
+   "sha256": "e79e59e8763f9cb811f4caf3ef665071f1fa2b0bb353723b302d5a1a70e78849"
+  },
+  {
+   "file": "e44ff4df4a4da3d5.bin",
+   "bytes": 2097152,
+   "sha256": "e44ff4df4a4da3d52c1961226df28a2c2f9fa7393583a43c9854d293576717f2"
+  },
+  {
+   "file": "2d38907ad300b971.bin",
+   "bytes": 2097152,
+   "sha256": "2d38907ad300b97185cc77050201364f6f8b7acd38664d10ec4a2fc8aa8a39cb"
+  },
+  {
+   "file": "f1dc96898e4195b4.bin",
+   "bytes": 2097152,
+   "sha256": "f1dc96898e4195b44a5b281e706729695e1f9a2d22f5d95340783f8413ff6fab"
+  },
+  {
+   "file": "24dbab17fd4af6aa.bin",
+   "bytes": 2097152,
+   "sha256": "24dbab17fd4af6aaedf4cc31c1a53ae41f86bb041f87210fdd41923bd93e12b2"
+  },
+  {
+   "file": "f25bda7894941bae.bin",
+   "bytes": 2097152,
+   "sha256": "f25bda7894941bae1449ab705f4ee0bc0c55ce9a3168c6bcf2798495c0f4cf92"
+  },
+  {
+   "file": "24ccd4a68c5f8fb5.bin",
+   "bytes": 925048,
+   "sha256": "24ccd4a68c5f8fb552e97617b912a1301c39cbded35ecd0993697718c4087816"
+  }
+ ]
+}
