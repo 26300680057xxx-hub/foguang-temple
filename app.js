@@ -1,4 +1,4 @@
-import { loadChunkedGltf } from './chunked-model-loader.js?v=20261213r35';
+import { loadChunkedGltf } from './chunked-model-loader.js?v=20261213m36';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -182,43 +182,101 @@ function nearAltar() {
 function rowNeeded() {
   return statueSwitch.checked && (doorOpen || nearAltar() || !$('input[data-layer="enclosure"]').checked || !$('input[data-layer="roof"]').checked);
 }
+const progressive = tier === 'phone' || (smallDevice && tier === 'compat');
+const firstTier = tier === 'compat' ? 'first-raw' : 'first';
+const saver = navigator.connection?.saveData || ['slow-2g','2g'].includes(navigator.connection?.effectiveType);
+// Pin the small manifests alongside this bundle; first view needs no separate round trip.
+const mobilePackages = {"first":{"format":"glb","bytes":2351187,"sha256":"133e957b3622f38bcfa5600c29de35f7fb807c44b6f8589a605f2cc2a276bf62","chunks":[{"file":"7b8522e79173e648.bin","bytes":1048576,"sha256":"7b8522e79173e6480fc6ac147200ff8b14b1e2cc9bcc17c9d85fbc64ac6fcc03"},{"file":"f549ab07fae3477a.bin","bytes":1048576,"sha256":"f549ab07fae3477a5edea8ccd5d58160391a7c4daab00ced9ca97f9be1d57770"},{"file":"e2e984d90bcaa10f.bin","bytes":254035,"sha256":"e2e984d90bcaa10f5d5c910834b8f08e66df9ee7cafd93ef001c0e377fc87a91"}],"compression":"gzip","uncompressedBytes":3018696,"decodedSha256":"f326e0610c84787668951a2ae191da8ab7fb53aada6eac7cf8d498cc1de8ad70","mirrors":["https://cdn.jsdelivr.net/gh/26300680057xxx-hub/foguang-temple@065bf2c1885c34e4132a883d4e4a07f30ffdf641/model/row35/first/row/"]},"first-raw":{"format":"glb","bytes":3018696,"sha256":"f326e0610c84787668951a2ae191da8ab7fb53aada6eac7cf8d498cc1de8ad70","chunks":[{"file":"c5c9fa8881994463.bin","bytes":1048576,"sha256":"c5c9fa8881994463f899abad0324922ddd2067959d0715eae5f90a107886ff1d"},{"file":"d34e1d433b34969c.bin","bytes":1048576,"sha256":"d34e1d433b34969cea6e08e68b440d64372652501e114a56554f5212ea08a065"},{"file":"751859ee68771fbd.bin","bytes":921544,"sha256":"751859ee68771fbd314ff7ad83edec1bc33ddac2e6f045e642c2dd0c92875369"}],"mirrors":["https://cdn.jsdelivr.net/gh/26300680057xxx-hub/foguang-temple@065bf2c1885c34e4132a883d4e4a07f30ffdf641/model/row35/first-raw/row/"]},"phone":{"format":"glb","bytes":11807990,"sha256":"1481648420827038d788c36b1b0215a049b3a8f082aa485cb8e9dcf0ffcd46e7","chunks":[{"file":"95494bab3e5523ef.bin","bytes":2097152,"sha256":"95494bab3e5523efc6b9231438f4da24c5721e31a59917c1133f61b062bb41fd"},{"file":"13bcfaf880122a11.bin","bytes":2097152,"sha256":"13bcfaf880122a11a06b93f78754afcc158e6bc41ce2fd0d60338f8a4fe53242"},{"file":"2221594b302d30df.bin","bytes":2097152,"sha256":"2221594b302d30dfe3214ac2ab56f42f4f135826b61b973f840304630930ee84"},{"file":"05c5830512ac31ea.bin","bytes":2097152,"sha256":"05c5830512ac31ead9e68927465d84b85a62ad5ef755798ae4dc9f6e49c6d84f"},{"file":"ec9e5728be51c294.bin","bytes":2097152,"sha256":"ec9e5728be51c29431e5da6cadb937bd9b2682641f9f57b63f5858a9d408d951"},{"file":"3d75fd1cd103bd84.bin","bytes":1322230,"sha256":"3d75fd1cd103bd8482b9f502fe8a1f89f8080ed94108bb38c5974a4e59499d1b"}],"compression":"gzip","uncompressedBytes":12881704,"decodedSha256":"397b2a8862b4c3ec813de11c09dbccdfe48fe5831a62d18a7e2ded687b2ddcac","mirrors":["https://cdn.jsdelivr.net/gh/26300680057xxx-hub/foguang-temple@d9b8567cbb44a472625d47726cf8e000055e057d/model/row35/phone/row/"]},"compat":{"format":"glb","bytes":12881704,"sha256":"397b2a8862b4c3ec813de11c09dbccdfe48fe5831a62d18a7e2ded687b2ddcac","chunks":[{"file":"15cbecb3e2093b44.bin","bytes":2097152,"sha256":"15cbecb3e2093b44c86b978c17106953811391a11fc4da5720ae078e70bef065"},{"file":"fbfcccedb36ca23f.bin","bytes":2097152,"sha256":"fbfcccedb36ca23f7db75787c31e2d88cf1cdfd9d4a9aa78fc76073f730bbb4b"},{"file":"4a481bbc68b4b183.bin","bytes":2097152,"sha256":"4a481bbc68b4b18322caa461f1c4cb3f7ea7d96d80abd271a760c78b959f7845"},{"file":"4f05d0acf831875a.bin","bytes":2097152,"sha256":"4f05d0acf831875a4fccf461d6595d2446ac18a1082c59fb8e57ca1b3bc518be"},{"file":"2adabc569f9bc30b.bin","bytes":2097152,"sha256":"2adabc569f9bc30b964b0b930ebc4404f293729f292c586d2733a8f1453190c9"},{"file":"18dc85969ea01b6a.bin","bytes":2097152,"sha256":"18dc85969ea01b6a7404a5fd73a264d93293a7f37df8dbba7dab866c270f2a28"},{"file":"c4a4736130621fcc.bin","bytes":298792,"sha256":"c4a4736130621fcc5929d913ebd562e6d2cb375091d13d7709be0b92a378ccf2"}],"mirrors":["https://cdn.jsdelivr.net/gh/26300680057xxx-hub/foguang-temple@d9b8567cbb44a472625d47726cf8e000055e057d/model/row35/compat/row/"]}};
+let quickMiss = false;
+let upgradeFailed = false;
+let wantsDetail = !saver;
+let warming = false;
+let allowPreview;
+const hallPainted = new Promise(resolve => { allowPreview = resolve; });
+const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+function disposePreview(group) {
+  const mats = new Set(), maps = new Set(), meshes = new Set();
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    meshes.add(o.geometry);
+    for (const m of [o.material].flat()) mats.add(m);
+  });
+  for (const m of mats) {
+    for (const v of Object.values(m)) if (v?.isTexture) maps.add(v);
+    m.dispose();
+  }
+  meshes.forEach(g => g.dispose());
+  maps.forEach(t => { t.dispose(); t.image?.close?.(); });
+}
+async function prepareRow(gltf, quick) {
+  const group = gltf.scene.children[0];
+  if (!group?.name.includes('FGS_Buddha_')) throw new Error('彩塑分组不完整');
+  const maps = new Set();
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    o.receiveShadow = true; o.castShadow = !o.material.transparent;
+    if (o.material.map) {
+      o.material.map.anisotropy = Math.min(smoothQuality ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
+      if (progressive && !quick) maps.add(o.material.map);
+    }
+  });
+  await batchStaticMeshes(group);
+  // Spread GPU uploads over frames while the first pass remains fully interactive.
+  let start = performance.now();
+  for (const texture of maps) {
+    renderer.initTexture(texture);
+    if (performance.now() - start > 3) { await nextFrame(); start = performance.now(); }
+  }
+  const old = row;
+  const picked = old && selected && old.getObjectById(selected.id) ? selected.name : null;
+  if (picked) selectObject(null);
+  group.visible = rowNeeded(); group.userData.quick = quick;
+  model.children[0].add(group);
+  group.updateWorldMatrix(true, true);
+  group.traverse(o => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
+  row = group;
+  if (old) {
+    old.removeFromParent();
+    if (picked) selectObject(group.getObjectByName(picked) || null);
+    requestAnimationFrame(() => disposePreview(old));
+  }
+  rowBusy = false; rowStatus.hidden = true; updateShadows();
+}
 function syncRow() {
   const needed = rowNeeded();
-  rowStatus.hidden = !needed || (!rowBusy && !rowFailed);
-  if (row) {
-    if (row.visible !== needed) { row.visible = needed; updateShadows(); }
+  const quick = progressive && !row && !quickMiss;
+  const warm = quick && warming && statueSwitch.checked && !saver;
+  if (row && row.visible !== needed) { row.visible = needed; updateShadows(); }
+  rowStatus.hidden = true;
+  if ((!modelReady && !warm) || (!needed && !warm)) return;
+  if (row && !row.userData.quick) return;
+  if (rowFailed || upgradeFailed || (row && !wantsDetail)) {
+    rowStatus.hidden = !needed; rowStatus.disabled = false;
+    rowStatus.textContent = rowFailed ? '彩塑载入未完成 · 点此重试' : upgradeFailed ? '重试精细彩塑' : '载入精细彩塑';
     return;
   }
-  if (!modelReady || !needed || rowBusy || rowFailed) return;
-  rowBusy = true;
-  rowStatus.hidden = false; rowStatus.disabled = true;
+  rowStatus.hidden = !needed || !!row;
+  if (rowBusy) return;
+  rowBusy = true; rowStatus.disabled = true;
   rowStatus.textContent = '正在载入五铺彩塑…';
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  loadChunkedGltf(loader, manifest('row'), async gltf => {
-    const group = gltf.scene.children[0];
-    if (!group?.name.includes('FGS_Buddha_')) throw new Error('彩塑分组不完整');
-    group.traverse(o => {
-      if (!o.isMesh) return;
-      o.receiveShadow = true; o.castShadow = !o.material.transparent;
-      if (o.material.map) o.material.map.anisotropy = Math.min(smoothQuality ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
-    });
-    await batchStaticMeshes(group);
-    model.children[0].add(group);
-    group.updateWorldMatrix(true, true);
-    group.traverse(o => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
-    row = group; row.visible = rowNeeded(); rowBusy = false; rowStatus.hidden = true;
-    updateShadows();
-  }, xhr => {
+  const source = quick ? firstTier : tier;
+  const uri = new URL('./model/row35/' + source + '/row/manifest.json', import.meta.url);
+  loadChunkedGltf(loader, uri, gltf => prepareRow(gltf, quick), xhr => {
+    if (row) return;
     const percent = Math.floor(100 * xhr.loaded / xhr.total);
     rowStatus.textContent = xhr.phase === 'retry' ? '正在重新连接彩塑…' : percent >= 100 ? '正在展开彩塑细节…' : '五铺彩塑 · ' + percent + '%';
   }, error => {
     console.warn('彩塑载入失败', error);
-    rowBusy = false; rowFailed = true; rowStatus.disabled = false;
-    rowStatus.textContent = '彩塑载入未完成 · 点此重试'; rowStatus.hidden = !rowNeeded();
-  }, { concurrency: smallDevice ? 2 : 3 });
+    rowBusy = false;
+    if (quick) quickMiss = true;
+    else if (row) upgradeFailed = true;
+    else rowFailed = true;
+    requestRender();
+  }, { concurrency: 3, beforeParse: quick ? hallPainted : null, manifest: progressive ? mobilePackages[source] : null,
+       timeoutMs: quick ? 6000 : 20000, attempts: quick ? 1 : 3, mirrorDelay: quick ? 650 : 1800 });
 }
-rowStatus.onclick = () => { rowFailed = false; syncRow(); };
-
+rowStatus.onclick = () => { rowFailed = upgradeFailed = false; wantsDetail = true; syncRow(); };
 function loadModel() {
   if (modelLoading) return;
   modelLoading = true;
@@ -284,6 +342,9 @@ function loadModel() {
     if (doorOpen) animateDoor(true);
     requestRender();
   }, xhr => {
+    if (xhr.phase === 'decode' && progressive && !saver && !warming) {
+      warming = true; syncRow();
+    }
     const p = xhr.total ? xhr.loaded / xhr.total * 100 : 0;
     const size = xhr.total ? ` · ${(xhr.loaded/1000000).toFixed(1)} / ${(xhr.total/1000000).toFixed(1)} MB` : '';
     loadingText.textContent = xhr.phase === 'decode' ? '下载完成，正在展开三维殿堂…' : xhr.phase === 'retry' ? '连接波动，正在自动重试…' : p ? `载入三维 · ${Math.round(p)}%${size}` : '正在载入殿堂…';
@@ -502,8 +563,8 @@ const help = $('#help'); $('#toggle-help').addEventListener('click', () => help.
 let last = performance.now();
 function renderLoop(now) {
   if (document.hidden) { last = now; requestAnimationFrame(renderLoop); return; }
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  let active = tickFocus(dt) || updateWalk(dt);
+  const elapsed = (now - last) / 1000, dt = Math.min(.05, elapsed); last = now;
+  let active = tickFocus(smallDevice && mode === 'walk' ? Math.min(.22, elapsed) : dt) || updateWalk(dt);
   let doorsMoving = false;
   doorParts.forEach(d => { if (Math.abs(d.angle - d.goal) > .001) { d.angle = THREE.MathUtils.lerp(d.angle, d.goal, .18); d.object.quaternion.copy(d.base).premultiply(new THREE.Quaternion().setFromAxisAngle(d.axis,d.angle)); active = true; doorsMoving = true; } });
   // Refresh once when a door comes to rest, rather than on every animation frame.
@@ -521,6 +582,7 @@ function renderLoop(now) {
       firstModelFrame = true; sceneHost.classList.add('model-ready');
       loading.classList.add('loaded'); loading.setAttribute('aria-hidden', 'true');
       document.dispatchEvent(new Event('temple:ready'));
+      requestAnimationFrame(allowPreview);
     }
   }
   requestAnimationFrame(renderLoop);

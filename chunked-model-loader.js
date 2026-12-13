@@ -53,8 +53,8 @@ export async function loadChunkedGltf(loader, manifestUrl, onLoad, onProgress, o
   const signal = controller.signal;
   try {
     const address = new URL(manifestUrl, globalThis.location?.href);
-    let manifest, lastError;
-    for (let attempt = 0; attempt < 3; attempt++) {
+    let manifest = options.manifest, lastError;
+    for (let attempt = 0; !manifest && attempt < 3; attempt++) {
       try {
         const bytes = await fetchBytes(address, { signal, idleMs: options.timeoutMs || 20000 });
         manifest = JSON.parse(new TextDecoder().decode(bytes)); break;
@@ -102,7 +102,7 @@ export async function loadChunkedGltf(loader, manifestUrl, onLoad, onProgress, o
                     // Start the fallback only if the primary stops making progress.
                     let previous = 0;
                     do {
-                      await sleep(1800, race.signal);
+                      await sleep(options.mirrorDelay || 1800, race.signal);
                       if (receivedBySource[0] <= previous) break;
                       previous = receivedBySource[0];
                     } while (!race.signal.aborted);
@@ -116,7 +116,7 @@ export async function loadChunkedGltf(loader, manifestUrl, onLoad, onProgress, o
               break;
             } catch (error) {
               bytes = null; progress[index] = 0;
-              if (signal.aborted || attempt === 2) throw error;
+              if (signal.aborted || attempt + 1 >= (options.attempts || 3)) throw error;
               notify('retry'); await sleep(500 * (attempt + 1), signal);
             }
           }
@@ -126,6 +126,7 @@ export async function loadChunkedGltf(loader, manifestUrl, onLoad, onProgress, o
       }
     }
     await Promise.all(Array.from({ length: Math.min(options.concurrency || 3, manifest.chunks.length) }, worker));
+    if (options.beforeParse) await options.beforeParse;
     notify('decode');
     let modelBuffer = buffer.buffer;
     if (manifest.compression === 'gzip') {

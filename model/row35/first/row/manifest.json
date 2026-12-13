@@ -21,5 +21,8 @@
  ],
  "compression": "gzip",
  "uncompressedBytes": 3018696,
- "decodedSha256": "f326e0610c84787668951a2ae191da8ab7fb53aada6eac7cf8d498cc1de8ad70"
+ "decodedSha256": "f326e0610c84787668951a2ae191da8ab7fb53aada6eac7cf8d498cc1de8ad70",
+ "mirrors": [
+  "https://cdn.jsdelivr.net/gh/26300680057xxx-hub/foguang-temple@065bf2c1885c34e4132a883d4e4a07f30ffdf641/model/row35/first/row/"
+ ]
 }

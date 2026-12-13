@@ -21,7 +21,7 @@
     retry.hidden = true;
     message.textContent = '正在连接，可先向下浏览页面。';
     try {
-      await import('./app.js?v=20261213r35');
+      await import('./app.js?v=20261213m36');
       moduleReady = true;
     } catch (error) { failed(); }
   }
