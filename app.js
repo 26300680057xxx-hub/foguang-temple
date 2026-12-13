@@ -1,4 +1,4 @@
-import { loadChunkedGltf } from './chunked-model-loader.js?v=20261112';
+import { loadChunkedGltf } from './chunked-model-loader.js?v=20261213r35';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -17,7 +17,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPr
 const compactDevice = matchMedia('(max-width: 720px)').matches;
 const mobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches);
 const originalDetail = new URLSearchParams(location.search).get('detail') === 'original';
-let smoothQuality = mobileDevice || compactDevice;
+const smallDevice = mobileDevice || compactDevice;
+const tier = typeof DecompressionStream !== 'function' ? 'compat' : originalDetail ? 'detail' : smallDevice ? 'phone' : 'standard';
+let smoothQuality = smallDevice;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smoothQuality ? 1 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -160,10 +162,62 @@ function findLayer(layer) {
   return found;
 }
 function setLayer(layer, visible) {
+  if (layer === 'buddha' && !visible && selected && row?.getObjectById(selected.id)) selectObject(null);
   findLayer(layer).forEach(o => { o.visible = visible; });
   if (layer === 'roof') allNamed('FGS_Pingan_').forEach(o => { o.visible = visible; });
   updateShadows();
 }
+
+const statueSwitch = $('input[data-layer="buddha"]');
+const rowStatus = $('#row-status');
+let tileRoot, roofSwitch = $('input[data-layer="roof"]');
+let row = null, rowBusy = false, rowFailed = false;
+function manifest(part) {
+  return new URL(`./model/row35/${tier}/${part}/manifest.json`, import.meta.url);
+}
+function nearAltar() {
+  const p = camera.position;
+  return Math.abs(p.x) < 18 && Math.abs(p.z) < 14 && p.y < 8;
+}
+function rowNeeded() {
+  return statueSwitch.checked && (doorOpen || nearAltar() || !$('input[data-layer="enclosure"]').checked || !$('input[data-layer="roof"]').checked);
+}
+function syncRow() {
+  const needed = rowNeeded();
+  rowStatus.hidden = !needed || (!rowBusy && !rowFailed);
+  if (row) {
+    if (row.visible !== needed) { row.visible = needed; updateShadows(); }
+    return;
+  }
+  if (!modelReady || !needed || rowBusy || rowFailed) return;
+  rowBusy = true;
+  rowStatus.hidden = false; rowStatus.disabled = true;
+  rowStatus.textContent = '正在载入五铺彩塑…';
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  loadChunkedGltf(loader, manifest('row'), async gltf => {
+    const group = gltf.scene.children[0];
+    if (!group?.name.includes('FGS_Buddha_')) throw new Error('彩塑分组不完整');
+    group.traverse(o => {
+      if (!o.isMesh) return;
+      o.receiveShadow = true; o.castShadow = !o.material.transparent;
+      if (o.material.map) o.material.map.anisotropy = Math.min(smoothQuality ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
+    });
+    await batchStaticMeshes(group);
+    model.children[0].add(group);
+    group.updateWorldMatrix(true, true);
+    group.traverse(o => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
+    row = group; row.visible = rowNeeded(); rowBusy = false; rowStatus.hidden = true;
+    updateShadows();
+  }, xhr => {
+    const percent = Math.floor(100 * xhr.loaded / xhr.total);
+    rowStatus.textContent = xhr.phase === 'retry' ? '正在重新连接彩塑…' : percent >= 100 ? '正在展开彩塑细节…' : '五铺彩塑 · ' + percent + '%';
+  }, error => {
+    console.warn('彩塑载入失败', error);
+    rowBusy = false; rowFailed = true; rowStatus.disabled = false;
+    rowStatus.textContent = '彩塑载入未完成 · 点此重试'; rowStatus.hidden = !rowNeeded();
+  }, { concurrency: smallDevice ? 2 : 3 });
+}
+rowStatus.onclick = () => { rowFailed = false; syncRow(); };
 
 function loadModel() {
   if (modelLoading) return;
@@ -176,10 +230,11 @@ function loadModel() {
   loading.removeAttribute('aria-hidden');
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  loadChunkedGltf(loader, new URL(originalDetail ? './model/manifest.json' : (typeof globalThis.DecompressionStream === 'function' ? './model/fast/manifest.json' : './model/fast/raw/manifest.json'), import.meta.url), async gltf => {
+  loadChunkedGltf(loader, manifest('hall'), async gltf => {
     model = gltf.scene;
     model.name = '佛光寺东大殿 · 可探索模型';
     scene.add(model);
+    tileRoot = model.getObjectByName('FGS_RealTiles_真实逐瓦屋面_ROOT');
     model.traverse(o => {
       if (o.name && (o.name.includes('HINGE') || o.userData?.component_role === 'door_leaf_hinge')) {
         o.parent?.updateWorldMatrix(true, false);
@@ -196,12 +251,12 @@ function loadModel() {
         o.castShadow = !name.startsWith('FGS_RT_') && !mats.some(m => m.transparent);
         o.receiveShadow = true;
         mats.forEach(m => {
-          [m.map, m.normalMap, m.roughnessMap].filter(Boolean).forEach(t => { t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); });
+          [m.map, m.normalMap, m.roughnessMap].filter(Boolean).forEach(t => { t.anisotropy = Math.min(smallDevice ? 2 : 8, renderer.capabilities.getMaxAnisotropy()); });
         });
       }
     });
     let batching = null;
-    if (!originalDetail || mobileDevice || compactDevice) {
+    {
       loadingText.textContent = '正在准备流畅展示…';
       batching = await batchStaticMeshes(model);
       model.userData.renderBatching = batching;
@@ -222,7 +277,7 @@ function loadModel() {
     contact.position.set(center.x, bounds.min.y - .025, center.z);
     contact.scale.set(size.x * 1.65, size.z * 1.8, 1);
     updateShadows();
-    loadingText.textContent = '殿堂与彩塑已就位'; loadingFill.style.width = '100%';
+    loadingText.textContent = '殿堂已就位'; loadingFill.style.width = '100%';
     modelReady = true; modelLoading = false;
     // Respect controls used while the download was still in progress.
     $$('input[data-layer]').forEach(i => setLayer(i.dataset.layer, i.checked));
@@ -231,7 +286,7 @@ function loadModel() {
   }, xhr => {
     const p = xhr.total ? xhr.loaded / xhr.total * 100 : 0;
     const size = xhr.total ? ` · ${(xhr.loaded/1000000).toFixed(1)} / ${(xhr.total/1000000).toFixed(1)} MB` : '';
-    loadingText.textContent = xhr.phase === 'decode' ? '下载完成，正在展开三维殿堂…' : xhr.phase === 'retry' ? '连接波动，正在自动重试…' : p ? `载入三维 · ${Math.round(p)}%${size}` : '正在载入殿堂与彩塑…';
+    loadingText.textContent = xhr.phase === 'decode' ? '下载完成，正在展开三维殿堂…' : xhr.phase === 'retry' ? '连接波动，正在自动重试…' : p ? `载入三维 · ${Math.round(p)}%${size}` : '正在载入殿堂…';
     loadingFill.style.width = `${Math.max(4, p)}%`;
   }, error => {
     modelLoading = false; modelReady = false;
@@ -253,6 +308,7 @@ loadModel();
 
 const modelDetail = $('#model-detail');
 modelDetail.value = originalDetail ? 'original' : 'fast';
+if (tier === 'compat') { modelDetail.value = 'fast'; modelDetail.disabled = true; }
 modelDetail.addEventListener('change', () => {
   const url = new URL(location.href);
   if (modelDetail.value === 'original') url.searchParams.set('detail', 'original'); else url.searchParams.delete('detail');
@@ -303,9 +359,9 @@ function preset(name) {
   }
   view(position.toArray(), p[1], p[2]);
 }
-function tickFocus() {
+function tickFocus(dt) {
   if (focus.t >= 1) return false;
-  focus.t = Math.min(1, focus.t + .045);
+  focus.t = Math.min(1, focus.t + dt / .64);
   const e = focus.t < .5 ? 2 * focus.t * focus.t : 1 - Math.pow(-2 * focus.t + 2, 2) / 2;
   camera.position.lerpVectors(focus.from, focus.to, e);
   controls.target.lerpVectors(focus.targetFrom, focus.targetTo, e);
@@ -356,6 +412,9 @@ function selectObject(obj) {
   if (hit) label = hit[1];
   $('#part-title').textContent = label;
   $('#part-description').textContent = '这是东大殿木构体系中的一件构件。拖动环绕，可从不同角度观察它与整体的关系。';
+  if (row && row.getObjectById(obj.id)) {
+    $('#part-description').textContent = '东大殿佛坛 · 五铺三十五身彩塑。选择「移近观察」可近看造像与彩绘细节。';
+  }
   $('#part-card').hidden = false; requestRender();
 }
 $('#close-part').addEventListener('click', () => selectObject(null));
@@ -377,7 +436,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 
 function updateWalk(dt) {
-  if (mode !== 'walk') return false;
+  if (mode !== 'walk' || !keys.size) return false;
   const forward = new THREE.Vector3(); camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
   const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
   const speed = keys.has('shift') ? 12 : 5;
@@ -413,7 +472,9 @@ $$('[data-action]').forEach(b => b.addEventListener('click', () => {
   else if (a === 'reset') { setWalkMode('orbit'); preset('home'); }
   else if (a === 'structure') { ['roof','enclosure','buddha'].forEach(k => { $(`input[data-layer="${k}"]`).checked = false; setLayer(k,false); }); preset('home'); $('#chapter-3').scrollIntoView({ behavior:'smooth' }); }
   else if (a === 'bracket') preset('bracket');
-  else if (a === 'interior') { animateDoor(true); setWalkMode('walk'); preset('interior'); }
+  else if (a === 'interior') {
+    $$('input[data-layer]').forEach(i => { if (!i.checked) { i.checked = true; setLayer(i.dataset.layer, true); } });
+    animateDoor(true); setWalkMode('walk'); preset('interior'); }
   else if (a === 'pick') { pickMode = true; $('#pick-toggle').setAttribute('aria-pressed', 'true'); $('#pick-toggle').classList.add('selected'); showToast('点击木构件查看说明'); }
 }));
 $$('[data-layer-view]').forEach(b => b.addEventListener('click', () => {
@@ -432,7 +493,7 @@ if (compactDevice) {
 }
 
 const chapters = $$('.chapter');
-const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (!entry.isIntersecting) return; const next = Number(entry.target.dataset.chapter) || 0; if (next !== chapter && !document.body.classList.contains('immersive')) preset(['home','front','side','bracket','front','home'][next]); chapter = next; $$('nav a').forEach((a, i) => a.classList.toggle('active', i === chapter)); $('#chapter-number').textContent = String(chapter + 1).padStart(2, '0'); $$('#progress-segments b').forEach((b, i) => b.classList.toggle('active', i === chapter)); }), { threshold: .55 });
+const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (!entry.isIntersecting) return; const next = Number(entry.target.dataset.chapter) || 0; if (mode !== 'walk' && next !== chapter && !document.body.classList.contains('immersive')) preset(['home','front','side','bracket','front','home'][next]); chapter = next; $$('nav a').forEach((a, i) => a.classList.toggle('active', i === chapter)); $('#chapter-number').textContent = String(chapter + 1).padStart(2, '0'); $$('#progress-segments b').forEach((b, i) => b.classList.toggle('active', i === chapter)); }), { threshold: .55 });
 chapters.forEach(c => observer.observe(c));
 $('#next-chapter').addEventListener('click', () => chapters[Math.min(chapter + 1, 5)]?.scrollIntoView({ behavior:'smooth' }));
 
@@ -442,7 +503,7 @@ let last = performance.now();
 function renderLoop(now) {
   if (document.hidden) { last = now; requestAnimationFrame(renderLoop); return; }
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  let active = tickFocus() || updateWalk(dt);
+  let active = tickFocus(dt) || updateWalk(dt);
   let doorsMoving = false;
   doorParts.forEach(d => { if (Math.abs(d.angle - d.goal) > .001) { d.angle = THREE.MathUtils.lerp(d.angle, d.goal, .18); d.object.quaternion.copy(d.base).premultiply(new THREE.Quaternion().setFromAxisAngle(d.axis,d.angle)); active = true; doorsMoving = true; } });
   // Refresh once when a door comes to rest, rather than on every animation frame.
@@ -450,6 +511,11 @@ function renderLoop(now) {
   renderLoop.doorsMoving = doorsMoving;
   if (controls.enabled) controls.update();
   if (modelReady && (active || frameRequested)) {
+    syncRow();
+    // Under the roof boards the outer tile geometry is fully occluded.
+    const pos = camera.position;
+    const underRoof = Math.abs(pos.x) < 15 && Math.abs(pos.z) < 8.4 && pos.y < 7.2 && pos.y > .65;
+    if (tileRoot) tileRoot.visible = roofSwitch.checked && !underRoof;
     renderer.render(scene, camera); frameRequested = false;
     if (!firstModelFrame) {
       firstModelFrame = true; sceneHost.classList.add('model-ready');

@@ -38,5 +38,8 @@
    "bytes": 925048,
    "sha256": "24ccd4a68c5f8fb552e97617b912a1301c39cbded35ecd0993697718c4087816"
   }
+ ],
+ "mirrors": [
+  "https://cdn.jsdelivr.net/gh/26300680057xxx-hub/foguang-temple@d9b8567cbb44a472625d47726cf8e000055e057d/model/row35/compat/hall/"
  ]
 }

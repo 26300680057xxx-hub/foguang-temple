@@ -29,6 +29,7 @@ async function fetchBytes(url, { signal, idleMs, onData, expectedBytes }) {
       const bytes = new Uint8Array(await response.arrayBuffer()); onData?.(bytes.length); return bytes;
     }
     const reader = response.body.getReader(), pieces = [];
+    const target = expectedBytes ? new Uint8Array(expectedBytes) : null;
     let received = 0;
     try {
       while (true) {
@@ -36,9 +37,10 @@ async function fetchBytes(url, { signal, idleMs, onData, expectedBytes }) {
         if (done) break;
         arm(); received += value.byteLength;
         if (expectedBytes && received > expectedBytes) throw new Error('分包长度超出清单');
-        pieces.push(value); onData?.(received);
+        if (target) target.set(value, received - value.byteLength); else pieces.push(value); onData?.(received);
       }
     } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+    if (target) return target.subarray(0, received);
     const result = new Uint8Array(received); let offset = 0;
     for (const piece of pieces) { result.set(piece, offset); offset += piece.length; }
     return result;
@@ -89,14 +91,22 @@ export async function loadChunkedGltf(loader, manifestUrl, onLoad, onProgress, o
         if (!bytes) {
           for (let attempt = 0; attempt < 3; attempt++) {
             try {
-              const sources = [...(manifest.mirrors || []).map(base => new URL(chunk.file, base)), url];
+              const sources = [url, ...(manifest.mirrors || []).map(base => new URL(chunk.file, base))];
               const race = new AbortController();
               const stop = () => race.abort();
               signal.addEventListener('abort', stop, { once: true });
               const receivedBySource = sources.map(() => 0);
               try {
                 bytes = await Promise.any(sources.map(async (source, i) => {
-                  if (i) await sleep(1800 * i, race.signal);
+                  if (i) {
+                    // Start the fallback only if the primary stops making progress.
+                    let previous = 0;
+                    do {
+                      await sleep(1800, race.signal);
+                      if (receivedBySource[0] <= previous) break;
+                      previous = receivedBySource[0];
+                    } while (!race.signal.aborted);
+                  }
                   const result = await fetchBytes(source, { signal: race.signal, idleMs: options.timeoutMs || 20000, expectedBytes: chunk.bytes,
                     onData: received => { receivedBySource[i] = received; progress[index] = Math.max(...receivedBySource); notify('download'); } });
                   if (!(await matches(result, chunk))) throw new Error('模型分包校验失败');
